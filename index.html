@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoadFkinRash</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="game" width="900" height="600"></canvas>
+
+    <!-- Title screen -->
+    <div id="title" class="screen">
+      <h1>ROAD<span class="fkin">FKIN</span>RASH</h1>
+      <p class="tag">A gloriously stupid motorcycle brawl. SFW &mdash; it's all cartoon goo.</p>
+      <div class="controls-card">
+        <h3>Controls</h3>
+        <ul>
+          <li><b>&larr; / &rarr;</b> or <b>A / D</b> &mdash; steer</li>
+          <li><b>&uarr; / W</b> &mdash; throttle &nbsp;&middot;&nbsp; <b>&darr; / S</b> &mdash; brake</li>
+          <li><b>1</b> &mdash; Cum Shot &nbsp;&middot;&nbsp; <b>2</b> &mdash; Chimp Attack</li>
+          <li><b>3</b> &mdash; Piss Attack (hold) &nbsp;&middot;&nbsp; <b>4</b> &mdash; Dildo Attack</li>
+          <li><b>Space</b> &mdash; melee kick &nbsp;&middot;&nbsp; <b>P</b> &mdash; pause</li>
+        </ul>
+      </div>
+      <button id="startBtn">START THE RASH</button>
+    </div>
+
+    <!-- Game over screen -->
+    <div id="gameover" class="screen hidden">
+      <h1>YOU GOT RASHED</h1>
+      <p id="finalScore" class="tag"></p>
+      <button id="retryBtn">RIDE AGAIN</button>
+    </div>
+
+    <div id="pauseMsg" class="screen hidden"><h1>PAUSED</h1><p class="tag">Tap ❚❚ or press P to resume</p></div>
+
+    <!-- Touch controls (shown only on touch devices) -->
+    <div id="touch" class="hidden">
+      <div class="tpad tleft">
+        <button class="tbtn" data-key="arrowleft">◀</button>
+        <button class="tbtn" data-key="arrowright">▶</button>
+      </div>
+      <div class="tpad tmid">
+        <button class="tbtn small" data-key="w">GAS</button>
+        <button class="tbtn small" data-key="s">BRK</button>
+      </div>
+      <div class="tpad tright">
+        <button class="tbtn atk cum" data-key="1">1</button>
+        <button class="tbtn atk chimp" data-key="2">2</button>
+        <button class="tbtn atk piss" data-key="3">3</button>
+        <button class="tbtn atk dildo" data-key="4">4</button>
+        <button class="tbtn atk kick" data-key=" ">👟</button>
+      </div>
+      <button id="pauseBtn" class="tbtn corner" data-key="p">❚❚</button>
+    </div>
+  </div>
+
+  <script src="js/game.js"></script>
+</body>
+</html>
