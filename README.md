@@ -33,6 +33,10 @@ python3 -m http.server 8000
 | `4` | **Dildo Attack** — purple boomerang, big hit + knockback, long cooldown |
 | `Space` | Melee kick — close-range shove |
 | `P` | Pause |
+| `M` | Mute / unmute |
+
+On phones/tablets an on-screen control pad appears automatically (steer, gas,
+brake, and the attack buttons), so it's fully playable by touch.
 
 Each attack has its own meter/cooldown shown along the bottom of the HUD:
 
@@ -47,6 +51,35 @@ Survive. Enemy riders wobble around the lane and chuck junk back at you.
 Your speed drives everything — go faster to close on riders and rack up
 distance/score, but faster also means their hazards reach you quicker.
 Rack up **distance + kills** before your HP hits zero.
+
+Every few hundred metres a **boss rider** shows up — crowned, fat health bar,
+throws a fan of junk, and worth a big score chunk when you finally knock them
+off. Names like *Roadkill Rita* and *The Crack Baron*. Take 'em down.
+
+Sound is a tiny built-in WebAudio synth (no audio files) — engine hum, splats,
+boings, and all. Hit `M` to mute.
+
+## Deploy (Vercel)
+
+It's a fully static site, so there's nothing to build. Easiest path:
+
+1. Push this repo to GitHub (already done for the working branch).
+2. On [vercel.com](https://vercel.com) → **Add New… → Project** → import the repo.
+3. Framework preset: **Other**. Build command: *(none)*. Output dir: *(root)*.
+4. Deploy. Vercel serves `index.html` from the root; `vercel.json` is included.
+
+To land on **roadfkinrash.vercel.app**, just name the Vercel project
+`roadfkinrash` (Project → Settings → General → Project Name), or add it under
+Settings → Domains — the `<project>.vercel.app` subdomain is assigned from the
+project name if it's still free.
+
+Prefer the CLI?
+
+```bash
+npm i -g vercel
+vercel        # first run links/creates the project
+vercel --prod # production deploy
+```
 
 ## How it works
 

@@ -40,6 +40,103 @@
   });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
+  // ---- Sound (tiny WebAudio synth, no assets) ---------------------------
+  const Sound = {
+    ctx: null, master: null, muted: false, _noise: null,
+    pissNode: null, engineOsc: null, engineGain: null,
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.32;
+      this.master.connect(this.ctx.destination);
+    },
+    resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+    toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : 0.32; },
+    noiseBuffer() {
+      if (this._noise) return this._noise;
+      const n = this.ctx.sampleRate * 1;
+      const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this._noise = buf;
+      return buf;
+    },
+    blip(freq, dur, type = 'square', vol = 0.3, slideTo = null) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + dur);
+    },
+    noise(dur, vol = 0.4, filterFreq = 800, type = 'lowpass') {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer();
+      const f = this.ctx.createBiquadFilter();
+      f.type = type; f.frequency.value = filterFreq;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + dur);
+    },
+    // named effects
+    cum() { this.blip(720, 0.09, 'square', 0.16, 1500); },
+    scoop() { this.blip(150, 0.18, 'sawtooth', 0.22, 80); },
+    chimpThrow() { this.noise(0.22, 0.4, 900, 'bandpass'); this.blip(300, 0.15, 'sawtooth', 0.12, 120); },
+    splat() { this.noise(0.24, 0.5, 500); },
+    dildo() { this.blip(240, 0.25, 'sine', 0.3, 900); },
+    hit() { this.blip(320, 0.05, 'square', 0.14, 140); },
+    kick() { this.blip(180, 0.07, 'square', 0.28, 70); },
+    kill() { this.noise(0.4, 0.5, 1400); this.blip(120, 0.3, 'sawtooth', 0.25, 50); },
+    hurt() { this.blip(130, 0.22, 'sawtooth', 0.3, 60); },
+    boss() { this.blip(90, 0.6, 'sawtooth', 0.3, 200); this.blip(180, 0.6, 'square', 0.15, 90); },
+    ui() { this.blip(880, 0.05, 'square', 0.18); this.blip(1320, 0.06, 'square', 0.12); },
+    pissStart() {
+      if (!this.ctx || this.muted || this.pissNode) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer(); src.loop = true;
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1600; f.Q.value = 0.7;
+      const g = this.ctx.createGain(); g.gain.value = 0.18;
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start();
+      this.pissNode = { src, g };
+    },
+    pissStop() {
+      if (!this.pissNode) return;
+      try { this.pissNode.src.stop(); } catch (e) { /* already stopped */ }
+      this.pissNode = null;
+    },
+    engineStart() {
+      if (!this.ctx || this.engineOsc) return;
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+      const g = this.ctx.createGain(); g.gain.value = 0.05;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+      o.connect(f); f.connect(g); g.connect(this.master);
+      o.start();
+      this.engineOsc = o; this.engineGain = g;
+    },
+    engineStop() {
+      if (!this.engineOsc) return;
+      try { this.engineOsc.stop(); } catch (e) { /* already stopped */ }
+      this.engineOsc = null; this.engineGain = null;
+    },
+    engineUpdate(speed) {
+      if (this.engineOsc) this.engineOsc.frequency.value = 45 + speed * 0.9;
+    },
+  };
+  window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm') Sound.toggleMute(); });
+
   // ---- Global game state ------------------------------------------------
   const G = {
     state: 'title', // title | play | pause | over
@@ -50,7 +147,11 @@
     kills: 0,
     shake: 0,
     slowmo: 0,
+    bossActive: false,
+    nextBoss: 320,
   };
+
+  const BOSS_NAMES = ['GNARLY GARY', 'ROADKILL RITA', 'STANK DADDY', 'THE CRACK BARON', 'FILTHY PHIL'];
 
   const player = {
     x: 0,            // -1 .. 1 across road
@@ -117,6 +218,7 @@
       });
     }
     popup('splrt!', '#ffffff', player.x, 2, 16);
+    Sound.cum();
   }
 
   function startChimp() {
@@ -124,6 +226,7 @@
     player.poop -= 1;
     player.chimpWind = 0.35; // "prepping" in hand
     popup('*scoops*', '#9c6b2e', player.x, 2, 15);
+    Sound.scoop();
   }
   function releaseChimp() {
     shots.push({
@@ -132,6 +235,7 @@
     });
     popup('YEET!', '#b57b34', player.x, 2, 22);
     burst(player.x, 1.4, '#7a4a1c', 6, 0.8);
+    Sound.chimpThrow();
   }
 
   function pissTick(dt) {
@@ -164,6 +268,7 @@
       out: true, maxZ: 26, color: '#c05bd6', spin: 0, life: 4,
     });
     popup('BONK inbound', '#e59bf0', player.x, 2, 18);
+    Sound.dildo();
   }
 
   function melee() {
@@ -180,12 +285,14 @@
       }
     }
     popup(hit ? 'THWACK!' : 'whiff', hit ? '#7ee0ff' : '#999', player.x, 2, 16);
+    if (hit) Sound.kick();
   }
 
   function damageEnemy(e, dmg, kind) {
     e.hp -= dmg;
     e.flash = 0.12;
     if (kind === 'cum') e.slow = 0.6;
+    if (Math.random() < 0.25) Sound.hit();
     if (e.hp <= 0 && !e.dead) killEnemy(e, kind);
   }
 
@@ -193,6 +300,16 @@
     e.dead = true;
     e.crash = 1.0;
     G.kills++;
+    Sound.kill();
+    if (e.boss) {
+      G.score += 800;
+      G.bossActive = false;
+      popup('BOSS DOWN!', '#ffcf3b', e.x, e.z, 34);
+      burst(e.x, e.z, '#ffcf3b', 34, 2.0);
+      screenShake(14);
+      G.slowmo = 0.28;
+      return;
+    }
     G.score += 150;
     const msg = ({
       cum: 'GLAZED!', chimp: 'STANKED!', piss: 'SOAKED!',
@@ -209,9 +326,9 @@
   function spawnEnemy() {
     enemies.push({
       x: rnd(-0.7, 0.7),
-      z: rnd(34, 48),
+      z: rnd(30, 44),
       hp: 60, maxHp: 60,
-      speed: rnd(38, 52),
+      speed: rnd(74, 104),
       color: ENEMY_COLORS[(Math.random() * ENEMY_COLORS.length) | 0],
       throwCd: rnd(1.5, 3.5),
       wobble: rnd(0, 6.28),
@@ -219,9 +336,38 @@
     });
   }
 
+  function spawnBoss() {
+    G.bossActive = true;
+    enemies.push({
+      x: rnd(-0.3, 0.3),
+      z: rnd(26, 34),
+      hp: 320, maxHp: 320,
+      speed: rnd(96, 118),
+      color: '#ffcf3b',
+      throwCd: 1.2,
+      wobble: rnd(0, 6.28),
+      dead: false, crash: 0, flash: 0, slow: 0,
+      boss: true, scale: 1.7,
+      name: BOSS_NAMES[(Math.random() * BOSS_NAMES.length) | 0],
+    });
+    popup('BOSS RIDER!', '#ffcf3b', 0, 20, 30);
+    Sound.boss();
+    screenShake(8);
+  }
+
   function enemyThrow(e) {
+    if (e.boss) {
+      // spray a fan of junk
+      for (let i = -1; i <= 1; i++) {
+        hazards.push({
+          x: e.x, z: e.z, vz: -(player.speed * 0.06 + 18), vx: (player.x - e.x) * 0.15 + i * 0.25,
+          r: 8, dmg: 14, color: '#5a5a5a', life: 3,
+        });
+      }
+      return;
+    }
     hazards.push({
-      x: e.x, z: e.z, vz: -(player.speed * 0.4 + 18), vx: (player.x - e.x) * 0.15,
+      x: e.x, z: e.z, vz: -(player.speed * 0.06 + 16), vx: (player.x - e.x) * 0.15,
       r: 7, dmg: 12, color: '#6b6b6b', life: 3,
     });
   }
@@ -256,11 +402,16 @@
     // ---- attack inputs ----
     if (keys['1']) fireCumShot();
     if (pressed['2']) startChimp();
-    if (keys['3']) pissTick(dt);
+    if (keys['3'] && player.bladder > 0) { pissTick(dt); Sound.pissStart(); } else Sound.pissStop();
     if (pressed['4']) fireDildo();
     if (pressed[' ']) melee();
+    Sound.engineUpdate(player.speed);
 
     // ---- spawn ----
+    if (!G.bossActive && G.distance >= G.nextBoss) {
+      spawnBoss();
+      G.nextBoss += rnd(520, 680);
+    }
     spawnTimer -= dt;
     const targetCount = 3 + Math.floor(G.distance / 400);
     if (spawnTimer <= 0 && enemies.filter(e => !e.dead).length < targetCount) {
@@ -272,7 +423,7 @@
     for (const e of enemies) {
       if (e.dead) { e.crash -= dt; continue; }
       const closing = player.speed - e.speed * (e.slow > 0 ? 0.4 : 1);
-      e.z -= closing * dt * 0.35;
+      e.z -= closing * dt * 0.16;
       e.wobble += dt * 3;
       e.x += Math.sin(e.wobble) * 0.15 * dt;
       e.x = clamp(e.x, -0.85, 0.85);
@@ -284,12 +435,12 @@
       if (e.throwCd <= 0 && e.z > 4 && e.z < 26) { enemyThrow(e); e.throwCd = rnd(2, 4); }
 
       // collision with player
-      if (e.z < 1.6 && e.z > -1 && Math.abs(e.x - player.x) < 0.28) {
-        hurtPlayer(10);
+      if (e.z < 1.6 && e.z > -1 && Math.abs(e.x - player.x) < (e.boss ? 0.4 : 0.28)) {
+        hurtPlayer(e.boss ? 20 : 10);
         e.z += 4; e.x += Math.sign(e.x - player.x || 1) * 0.3;
         screenShake(5);
       }
-      if (e.z < -2) e.dead = true; // slipped behind, gone
+      if (e.z < -2) { e.dead = true; if (e.boss) G.bossActive = false; } // slipped behind, gone
     }
     enemies = enemies.filter(e => !e.dead || e.crash > 0);
 
@@ -358,6 +509,7 @@
     player.hp = Math.max(0, player.hp - dmg);
     player.flash = 0.2;
     screenShake(4);
+    Sound.hurt();
   }
 
   // ---- Rendering --------------------------------------------------------
@@ -519,9 +671,25 @@
       return;
     }
     const flick = e.flash > 0 && Math.floor(G.t * 40) % 2 === 0;
-    drawBike(p.x, p.y, p.s, flick ? '#fff' : e.color, Math.sin(e.wobble) * 0.4, '#20202a');
+    const drawScale = p.s * (e.scale || 1);
+    drawBike(p.x, p.y, drawScale, flick ? '#fff' : e.color, Math.sin(e.wobble) * 0.4, '#20202a');
+    if (e.boss) {
+      // crown
+      ctx.fillStyle = '#ffe23b';
+      const cy = p.y - 44 * drawScale, cw = 20 * drawScale;
+      ctx.beginPath();
+      ctx.moveTo(p.x - cw, cy);
+      ctx.lineTo(p.x - cw, cy - 12 * drawScale);
+      ctx.lineTo(p.x - cw * 0.5, cy - 4 * drawScale);
+      ctx.lineTo(p.x, cy - 14 * drawScale);
+      ctx.lineTo(p.x + cw * 0.5, cy - 4 * drawScale);
+      ctx.lineTo(p.x + cw, cy - 12 * drawScale);
+      ctx.lineTo(p.x + cw, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
     // health bar
-    if (e.z < 30) {
+    if (e.z < 30 && !e.boss) {
       const bw = 46 * p.s;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(p.x - bw / 2, p.y - 58 * p.s, bw, 6 * p.s + 2);
@@ -618,6 +786,23 @@
     bar(146, y, 120, 16, player.poop, player.poopMax, '#7a4a1c', `2 CHIMP ${player.poop}/${player.poopMax}`);
     bar(276, y, 120, 16, player.bladder, 100, '#e6c93a', '3 PISS');
     bar(406, y, 120, 16, (3.2 - player.dildoCd), 3.2, '#c05bd6', player.dildoCd > 0 ? '4 DILDO…' : '4 DILDO');
+
+    // boss bar
+    const boss = enemies.find(e => e.boss && !e.dead);
+    if (boss) {
+      const bw = W * 0.5, bx = (W - bw) / 2, by = 46;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(bx - 3, by - 3, bw + 6, 22);
+      ctx.fillStyle = '#3a2a10';
+      ctx.fillRect(bx, by, bw, 16);
+      ctx.fillStyle = '#ffcf3b';
+      ctx.fillRect(bx, by, bw * clamp(boss.hp / boss.maxHp, 0, 1), 16);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('☠ ' + boss.name + ' ☠', W / 2, by - 6);
+      ctx.textAlign = 'left';
+    }
   }
 
   // ---- Screen / loop management -----------------------------------------
@@ -634,11 +819,14 @@
     enemies = []; shots = []; hazards = []; particles = []; popups = [];
     spawnTimer = 0;
     G.t = 0; G.scroll = 0; G.distance = 0; G.score = 0; G.kills = 0; G.shake = 0; G.slowmo = 0;
+    G.bossActive = false; G.nextBoss = 320;
   }
 
   function startGame() {
+    Sound.init(); Sound.resume(); Sound.ui();
     resetGame();
     G.state = 'play';
+    Sound.engineStart();
     titleEl.classList.add('hidden');
     overEl.classList.add('hidden');
     pauseEl.classList.add('hidden');
@@ -646,17 +834,47 @@
 
   function gameOver() {
     G.state = 'over';
+    Sound.pissStop(); Sound.engineStop();
     finalScoreEl.innerHTML = `Distance ${Math.floor(G.distance)} m &middot; ${G.kills} riders rashed &middot; Score ${Math.floor(G.score)}`;
     overEl.classList.remove('hidden');
   }
 
   function togglePause() {
-    if (G.state === 'play') { G.state = 'pause'; pauseEl.classList.remove('hidden'); }
-    else if (G.state === 'pause') { G.state = 'play'; pauseEl.classList.add('hidden'); }
+    if (G.state === 'play') {
+      G.state = 'pause'; pauseEl.classList.remove('hidden');
+      Sound.pissStop(); Sound.engineStop();
+    } else if (G.state === 'pause') {
+      G.state = 'play'; pauseEl.classList.add('hidden');
+      Sound.engineStart();
+    }
   }
 
   document.getElementById('startBtn').addEventListener('click', startGame);
   document.getElementById('retryBtn').addEventListener('click', startGame);
+
+  // ---- Touch controls ----
+  (function setupTouch() {
+    const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    const touchEl = document.getElementById('touch');
+    if (!isTouch || !touchEl) return;
+    touchEl.classList.remove('hidden');
+    const setKey = (k, down, edge) => {
+      if (k === 'p') { if (down) togglePause(); return; }
+      if (down && !keys[k] && edge) pressed[k] = true;
+      keys[k] = down;
+    };
+    touchEl.querySelectorAll('.tbtn').forEach((btn) => {
+      const k = btn.getAttribute('data-key');
+      const on = (e) => { e.preventDefault(); Sound.init(); Sound.resume(); setKey(k, true, true); };
+      const off = (e) => { e.preventDefault(); setKey(k, false, false); };
+      btn.addEventListener('touchstart', on, { passive: false });
+      btn.addEventListener('touchend', off, { passive: false });
+      btn.addEventListener('touchcancel', off, { passive: false });
+      btn.addEventListener('pointerdown', on);
+      btn.addEventListener('pointerup', off);
+      btn.addEventListener('pointerleave', off);
+    });
+  })();
 
   let last = performance.now();
   function loop(now) {

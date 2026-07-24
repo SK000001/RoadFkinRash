@@ -92,3 +92,48 @@ button {
 }
 button:hover { filter: brightness(1.08); }
 button:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a120c; }
+
+/* ---- Touch controls ---- */
+#touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+#touch.hidden { display: none !important; }
+.tpad {
+  position: absolute;
+  bottom: 12px;
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.tleft { left: 12px; }
+.tmid { left: 50%; transform: translateX(-50%); flex-direction: column; }
+.tright { right: 12px; flex-wrap: wrap; width: 190px; justify-content: flex-end; }
+.tbtn {
+  pointer-events: auto;
+  margin: 0;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  font-size: 22px;
+  padding: 0;
+  background: rgba(255,255,255,0.14);
+  border: 2px solid rgba(255,255,255,0.35);
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 1px 1px 2px #000;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+.tbtn:active { transform: scale(0.92); box-shadow: none; background: rgba(255,255,255,0.3); }
+.tbtn.small { width: 58px; height: 48px; border-radius: 12px; font-size: 15px; }
+.tbtn.atk { width: 52px; height: 52px; font-size: 20px; }
+.tbtn.cum { background: rgba(240,240,220,0.35); }
+.tbtn.chimp { background: rgba(122,74,28,0.6); }
+.tbtn.piss { background: rgba(230,201,58,0.55); }
+.tbtn.dildo { background: rgba(192,91,214,0.55); }
+.tbtn.kick { background: rgba(126,224,255,0.35); }
+.tbtn.corner { position: absolute; top: 12px; right: 12px; width: 46px; height: 46px; font-size: 16px; }

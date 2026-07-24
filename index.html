@@ -34,7 +34,27 @@
       <button id="retryBtn">RIDE AGAIN</button>
     </div>
 
-    <div id="pauseMsg" class="screen hidden"><h1>PAUSED</h1><p class="tag">Press P to resume</p></div>
+    <div id="pauseMsg" class="screen hidden"><h1>PAUSED</h1><p class="tag">Tap ❚❚ or press P to resume</p></div>
+
+    <!-- Touch controls (shown only on touch devices) -->
+    <div id="touch" class="hidden">
+      <div class="tpad tleft">
+        <button class="tbtn" data-key="arrowleft">◀</button>
+        <button class="tbtn" data-key="arrowright">▶</button>
+      </div>
+      <div class="tpad tmid">
+        <button class="tbtn small" data-key="w">GAS</button>
+        <button class="tbtn small" data-key="s">BRK</button>
+      </div>
+      <div class="tpad tright">
+        <button class="tbtn atk cum" data-key="1">1</button>
+        <button class="tbtn atk chimp" data-key="2">2</button>
+        <button class="tbtn atk piss" data-key="3">3</button>
+        <button class="tbtn atk dildo" data-key="4">4</button>
+        <button class="tbtn atk kick" data-key=" ">👟</button>
+      </div>
+      <button id="pauseBtn" class="tbtn corner" data-key="p">❚❚</button>
+    </div>
   </div>
 
   <script src="js/game.js"></script>
