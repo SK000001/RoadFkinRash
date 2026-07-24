@@ -81,6 +81,19 @@ vercel        # first run links/creates the project
 vercel --prod # production deploy
 ```
 
+### Auto-deploy via GitHub Actions
+
+`.github/workflows/deploy.yml` deploys to Vercel on every push to `main`. It's
+pinned to the project ID; you only need to add two repo secrets under
+**Settings → Secrets and variables → Actions**:
+
+- `VERCEL_TOKEN` — a token from Vercel → Account Settings → Tokens
+- `VERCEL_ORG_ID` — your Vercel team/org ID (Vercel → Settings → General)
+
+> If the Vercel project is already imported from GitHub (Git-connected), it
+> auto-deploys on its own and this workflow is redundant — delete it to avoid
+> double deploys.
+
 ## How it works
 
 Pure HTML5 Canvas + vanilla JS, one file of game logic:
