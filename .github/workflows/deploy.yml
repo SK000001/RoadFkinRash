@@ -1,0 +1,40 @@
+name: Deploy to Vercel (Production)
+
+# Deploys the static site to Vercel on every push to main.
+# Requires two repo secrets (Settings -> Secrets and variables -> Actions):
+#   VERCEL_TOKEN   - a Vercel access token (Vercel -> Account Settings -> Tokens)
+#   VERCEL_ORG_ID  - your Vercel team/org ID (Vercel -> Settings -> General)
+# The project ID is public and pinned below.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: prj_EOdHK7t94NHYcKA6q2SdPTO25uiM
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Pull Vercel project settings
+        run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Build
+        run: vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Deploy to production
+        run: vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
